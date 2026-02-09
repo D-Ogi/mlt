@@ -1,0 +1,326 @@
+schema_version: 0.3
+type: producer
+identifier: mapclip
+title: Map Clip
+version: 3
+copyright: D-Ogi 2025-2026
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+description: >
+  Generate animated map clips from raster tile providers (OpenStreetMap, Mapbox, etc.)
+  with GPX/GeoJSON overlays, custom SVG markers, hillshade terrain relief,
+  MBTiles offline support, and 2.5D camera animation.
+
+parameters:
+  - identifier: provider_preset
+    title: Map Style
+    type: string
+    default: osm-standard
+    values:
+      - osm-standard
+      - osm-topo
+      - stamen-toner
+      - stamen-watercolor
+      - stamen-terrain
+      - carto-positron
+      - carto-darkmatter
+      - carto-voyager
+      - esri-satellite
+      - esri-topo
+      - custom
+    mutable: yes
+    description: >
+      Built-in map style preset. Selects tile provider URL, subdomains,
+      and attribution automatically. Use "custom" for a custom URL.
+
+  - identifier: center_lat
+    title: Center Latitude
+    type: float
+    default: 52.2297
+    minimum: -85.051
+    maximum: 85.051
+    mutable: yes
+    animation: yes
+    description: Map center latitude (WGS84). Ignored in follow/overview mode.
+
+  - identifier: center_lon
+    title: Center Longitude
+    type: float
+    default: 21.0122
+    minimum: -180.0
+    maximum: 180.0
+    mutable: yes
+    animation: yes
+    description: Map center longitude (WGS84). Ignored in follow/overview mode.
+
+  - identifier: zoom
+    title: Zoom Level
+    type: float
+    default: 12.0
+    minimum: 1.0
+    maximum: 20.0
+    mutable: yes
+    animation: yes
+    description: Map zoom level. Ignored in follow/overview mode.
+
+  - identifier: bearing
+    title: Bearing
+    type: float
+    default: 0.0
+    minimum: -360.0
+    maximum: 360.0
+    mutable: yes
+    animation: yes
+    unit: deg
+    description: Map rotation in degrees clockwise from north.
+
+  - identifier: pitch
+    title: Pitch
+    type: float
+    default: 0.0
+    minimum: 0.0
+    maximum: 60.0
+    mutable: yes
+    animation: yes
+    unit: deg
+    description: Camera tilt angle. 0 = top-down, 60 = maximum perspective.
+
+  - identifier: camera_mode
+    title: Camera Mode
+    type: string
+    default: manual
+    values:
+      - manual
+      - follow
+      - overview
+    mutable: yes
+    description: >
+      manual = use center/zoom properties directly.
+      follow = camera tracks route_progress along GPX route.
+      overview = fit entire route in viewport.
+
+  - identifier: follow_lookahead
+    title: Follow Lookahead
+    type: float
+    default: 500.0
+    minimum: 50.0
+    maximum: 50000.0
+    mutable: yes
+    animation: yes
+    unit: m
+    description: Distance in meters around current route position to fit in view. Only used in follow mode.
+
+  - identifier: provider_url_template
+    title: Custom Tile URL
+    type: string
+    default: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    mutable: yes
+    description: >
+      URL template for tile provider. Only used when provider_preset is "custom".
+      Use {z}, {x}, {y} placeholders. Optional {s} for subdomains.
+
+  - identifier: subdomains
+    title: Subdomains
+    type: string
+    default: ""
+    mutable: yes
+    description: Comma-separated subdomains for {s} placeholder (e.g. "a,b,c").
+
+  - identifier: api_key
+    title: API Key
+    type: string
+    default: ""
+    mutable: yes
+    description: API key for tile providers that require authentication.
+
+  - identifier: cache_mode
+    title: Cache Mode
+    type: string
+    default: normal
+    values:
+      - normal
+      - strict
+      - bypass
+    mutable: yes
+    description: >
+      normal = fetch and cache tiles.
+      strict = offline only, missing tiles get placeholder.
+      bypass = always fetch, skip cache (debug).
+
+  - identifier: render_alpha
+    title: Overlay Only
+    type: integer
+    default: 0
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    animation: yes
+    description: >
+      When enabled, renders only route/marker overlays on transparent background.
+
+  - identifier: route_gpx_path
+    title: GPX Route File
+    type: string
+    default: ""
+    mutable: yes
+    description: Path to a GPX file containing the route to display.
+
+  - identifier: route_progress
+    title: Route Progress
+    type: float
+    default: 100.0
+    minimum: 0.0
+    maximum: 100.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: Route reveal progress (0-100%). Animate for route reveal effect.
+
+  - identifier: route_color
+    title: Route Color
+    type: color
+    default: "#0078FFFF"
+    mutable: yes
+    description: Color of the route line.
+
+  - identifier: route_width
+    title: Route Width
+    type: float
+    default: 3.0
+    minimum: 0.5
+    maximum: 20.0
+    mutable: yes
+    animation: yes
+    description: Width of the route line in pixels.
+
+  - identifier: route_glow_width
+    title: Route Glow Width
+    type: float
+    default: 0.0
+    minimum: 0.0
+    maximum: 30.0
+    mutable: yes
+    animation: yes
+    description: White outline behind route for visibility. 0 = auto (route width + 4).
+
+  - identifier: scale_bar_enabled
+    title: Show Scale Bar
+    type: integer
+    default: 1
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    description: Show distance scale bar in the bottom-left corner.
+
+  - identifier: labels_enabled
+    title: Show Labels
+    type: integer
+    default: 1
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    description: Show text labels for waypoints and markers.
+
+  - identifier: markers_enabled
+    title: Show Markers
+    type: integer
+    default: 1
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    description: Show marker pins at waypoint positions.
+
+  - identifier: marker_color
+    title: Marker Color
+    type: color
+    default: "#DC3232FF"
+    mutable: yes
+    description: Color of the default circle marker pins.
+
+  - identifier: attribution
+    title: Attribution
+    type: string
+    default: "\u00A9 OpenStreetMap contributors"
+    mutable: yes
+    description: Attribution text displayed in the corner. Auto-set from provider preset.
+
+  # --- Phase 2: Advanced features ---
+
+  - identifier: overlay_files
+    title: Overlay Files
+    type: string
+    default: ""
+    mutable: yes
+    description: >
+      Semicolon-separated list of overlay file paths (GPX or GeoJSON).
+      These are rendered in addition to route_gpx_path.
+
+  - identifier: marker_icon_path
+    title: Custom Marker Icon
+    type: string
+    default: ""
+    mutable: yes
+    description: Path to an SVG file used as marker icon. Empty = default circle pin.
+
+  - identifier: marker_icon_size
+    title: Marker Icon Size
+    type: float
+    default: 24.0
+    minimum: 8.0
+    maximum: 128.0
+    mutable: yes
+    animation: yes
+    description: Size of the custom SVG marker icon in pixels.
+
+  - identifier: mbtiles_path
+    title: Offline Map Pack
+    type: string
+    default: ""
+    mutable: yes
+    description: >
+      Path to an MBTiles file for offline tile access. When set, tiles are
+      read from this file first, with HTTP fallback for missing tiles.
+
+  - identifier: hillshade_enabled
+    title: Terrain Relief
+    type: integer
+    default: 0
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    description: Enable hillshade terrain relief overlay.
+
+  - identifier: hillshade_opacity
+    title: Relief Intensity
+    type: float
+    default: 35.0
+    minimum: 0.0
+    maximum: 100.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: Opacity of the hillshade terrain overlay (0-100%).
+
+  - identifier: hillshade_azimuth
+    title: Sun Direction
+    type: float
+    default: 315.0
+    minimum: 0.0
+    maximum: 360.0
+    mutable: yes
+    animation: yes
+    unit: deg
+    description: Direction of the simulated sunlight (0=N, 90=E, 315=NW default).
+
+  - identifier: hillshade_altitude
+    title: Sun Elevation
+    type: float
+    default: 45.0
+    minimum: 5.0
+    maximum: 90.0
+    mutable: yes
+    animation: yes
+    unit: deg
+    description: Elevation angle of the simulated sunlight (5=low, 90=overhead).
