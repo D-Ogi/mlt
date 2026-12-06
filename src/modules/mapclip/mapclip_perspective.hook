@@ -1,0 +1,74 @@
+//!HOOK MAIN
+//!BIND HOOKED
+//!DESC Map Clip 2.5D perspective warp (pitch + bearing)
+//!TYPE DYNAMIC float
+//!PARAM pitch
+0.0
+//!TYPE DYNAMIC float
+//!PARAM bearing
+0.0
+//!TYPE DYNAMIC float
+//!PARAM horizon_fade
+0.15
+
+vec4 hook() {
+    // Normalized coordinates: (0,0) = top-left, (1,1) = bottom-right
+    vec2 uv = HOOKED_pos;
+
+    // Center at (0.5, 0.5)
+    vec2 centered = uv - 0.5;
+
+    // Convert angles to radians
+    float pitch_rad = pitch * 3.14159265 / 180.0;
+    float bearing_rad = bearing * 3.14159265 / 180.0;
+
+    // Apply bearing rotation (around center)
+    float cos_b = cos(bearing_rad);
+    float sin_b = sin(bearing_rad);
+    vec2 rotated;
+    rotated.x = centered.x * cos_b + centered.y * sin_b;
+    rotated.y = -centered.x * sin_b + centered.y * cos_b;
+
+    // Apply pitch perspective (foreshortening)
+    // At pitch=0, no distortion. At pitch=60, strong foreshortening at top.
+    float perspective_strength = sin(pitch_rad) * 1.2;
+
+    // Perspective division: y-dependent x scaling and y remapping
+    float y_offset = rotated.y + 0.5; // 0 = top, 1 = bottom
+    float scale_factor = 1.0 + perspective_strength * (y_offset - 0.5);
+
+    // Avoid division by zero or negative scale
+    if (scale_factor < 0.1) {
+        // Above horizon — fade to transparent
+        return vec4(0.0);
+    }
+
+    vec2 warped;
+    warped.x = rotated.x / scale_factor;
+    warped.y = (rotated.y + perspective_strength * 0.15) / scale_factor;
+
+    // Undo bearing rotation to get back to source coordinates
+    vec2 unrotated;
+    unrotated.x = warped.x * cos_b - warped.y * sin_b;
+    unrotated.y = warped.x * sin_b + warped.y * cos_b;
+
+    // Back to UV space
+    vec2 src_uv = unrotated + 0.5;
+
+    // Bounds check
+    if (src_uv.x < 0.0 || src_uv.x > 1.0 || src_uv.y < 0.0 || src_uv.y > 1.0) {
+        return vec4(0.0);
+    }
+
+    vec4 color = HOOKED_tex(src_uv);
+
+    // Horizon fade: fade out pixels near the top when pitched
+    if (pitch > 0.0) {
+        float fade_start = horizon_fade * sin(pitch_rad);
+        float fade = smoothstep(0.0, fade_start, uv.y);
+        color.a *= fade;
+        color.rgb *= fade; // premultiplied alpha
+    }
+
+    return color;
+}

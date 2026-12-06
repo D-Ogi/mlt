@@ -1,0 +1,52 @@
+schema_version: 0.1
+type: transition
+identifier: displacement_map
+title: Displacement Map
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: max_horizontal
+    title: Max Horizontal Displacement
+    type: float
+    minimum: -2000
+    maximum: 2000
+    default: 0
+    mutable: yes
+    animation: yes
+
+  - identifier: max_vertical
+    title: Max Vertical Displacement
+    type: float
+    minimum: -2000
+    maximum: 2000
+    default: 0
+    mutable: yes
+    animation: yes
+
+  - identifier: horizontal_channel
+    title: Horizontal Channel
+    type: integer
+    minimum: 0
+    maximum: 4
+    default: 0
+    mutable: yes
+
+  - identifier: vertical_channel
+    title: Vertical Channel
+    type: integer
+    minimum: 0
+    maximum: 4
+    default: 1
+    mutable: yes
+
+  - identifier: wrap_pixels
+    title: Wrap Pixels
+    type: integer
+    minimum: 0
+    maximum: 1
+    default: 0
+    mutable: yes

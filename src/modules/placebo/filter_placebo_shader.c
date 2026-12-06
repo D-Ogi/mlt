@@ -406,7 +406,14 @@ static int filter_get_image(mlt_frame frame,
         return 1;
     }
 
-    /* Build pl_frames */
+    /* Build pl_frames.
+     *
+     * Alpha: pl_color_repr_rgb leaves repr.alpha as PL_ALPHA_UNKNOWN, and
+     * libplacebo would then target PL_ALPHA_PREMULTIPLIED. MLT expects straight
+     * RGBA, so both frames are marked PL_ALPHA_INDEPENDENT. */
+    struct pl_color_repr repr_rgba = pl_color_repr_rgb;
+    repr_rgba.alpha = PL_ALPHA_INDEPENDENT;
+
     struct pl_frame pl_src = {
         .num_planes = 1,
         .planes = {{
@@ -414,7 +421,7 @@ static int filter_get_image(mlt_frame frame,
             .components = 4,
             .component_mapping = {0, 1, 2, 3},
         }},
-        .repr = pl_color_repr_rgb,
+        .repr = repr_rgba,
         .color = pl_color_space_srgb,
     };
 
@@ -425,7 +432,7 @@ static int filter_get_image(mlt_frame frame,
             .components = 4,
             .component_mapping = {0, 1, 2, 3},
         }},
-        .repr = pl_color_repr_rgb,
+        .repr = repr_rgba,
         .color = pl_color_space_srgb,
     };
 
@@ -440,6 +447,9 @@ static int filter_get_image(mlt_frame frame,
     struct pl_render_params params = pl_render_default_params;
     params.hooks = priv->hooks;
     params.num_hooks = priv->num_hooks;
+    /* Without this libplacebo blends transparent pixels against opaque black
+     * (PL_CLEAR_COLOR) and drops the alpha channel. */
+    params.background_transparency = 1.0f;
 
     if (!pl_render_image(renderer, &pl_src, &pl_dst, &params)) {
         mlt_log_warning(MLT_FILTER_SERVICE(filter), "pl_render_image with shader hook failed\n");

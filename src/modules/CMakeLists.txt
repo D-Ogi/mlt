@@ -28,6 +28,10 @@ if(MOD_KDENLIVE)
   add_subdirectory(kdenlive)
 endif()
 
+if(MOD_MAPCLIP)
+  add_subdirectory(mapclip)
+endif()
+
 if(MOD_NDI)
   add_subdirectory(ndi)
 endif()

@@ -1,0 +1,35 @@
+schema_version: 0.1
+type: transition
+identifier: compound_blur
+title: Compound Blur
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: maximum_blur
+    title: Maximum Blur
+    type: float
+    minimum: 0
+    maximum: 500
+    default: 20
+    mutable: yes
+    animation: yes
+
+  - identifier: invert_blur
+    title: Invert Blur
+    type: integer
+    minimum: 0
+    maximum: 1
+    default: 0
+    mutable: yes
+
+  - identifier: stretch_map
+    title: Stretch Map to Fit
+    type: integer
+    minimum: 0
+    maximum: 1
+    default: 1
+    mutable: yes

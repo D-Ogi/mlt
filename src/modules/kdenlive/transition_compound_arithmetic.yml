@@ -1,0 +1,50 @@
+schema_version: 0.1
+type: transition
+identifier: compound_arithmetic
+title: Compound Arithmetic
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: operator
+    title: Operator
+    type: integer
+    minimum: 1
+    maximum: 12
+    default: 2
+    mutable: yes
+
+  - identifier: operate_on_channels
+    title: Operate on Channels
+    type: integer
+    minimum: 1
+    maximum: 3
+    default: 1
+    mutable: yes
+
+  - identifier: overflow_behavior
+    title: Overflow Behavior
+    type: integer
+    minimum: 1
+    maximum: 2
+    default: 1
+    mutable: yes
+
+  - identifier: stretch_second_source
+    title: Stretch Second Source to Fit
+    type: integer
+    minimum: 0
+    maximum: 1
+    default: 1
+    mutable: yes
+
+  - identifier: swap_inputs
+    title: Swap Inputs
+    type: integer
+    minimum: 0
+    maximum: 1
+    default: 0
+    mutable: yes
