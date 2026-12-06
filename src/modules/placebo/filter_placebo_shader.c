@@ -45,6 +45,14 @@
 #define stat_struct stat
 #endif
 
+/* Maximum curve points supported by shader (must match shader definition) */
+#define MAX_CURVE_POINTS 16
+
+#ifdef _MSC_VER
+#define strtok_r strtok_s
+#define strdup _strdup
+#endif
+
 /* ---- Base64 decoder (RFC 4648) ---- */
 static const unsigned char b64_table[256] = {
     ['A'] = 0,  ['B'] = 1,  ['C'] = 2,  ['D'] = 3,  ['E'] = 4,  ['F'] = 5,  ['G'] = 6,  ['H'] = 7,
@@ -174,6 +182,178 @@ static time_t file_mtime(const char *path)
  *
  * Parameters that the user has not touched are absent from MLT properties;
  * those keep the defaults baked into the //!PARAM block by libplacebo. */
+/* Helper: find a float hook parameter by name and set its value. */
+static void set_hook_float(const struct pl_hook *hook,
+                           const char *name, float value)
+{
+    for (int j = 0; j < hook->num_parameters; j++) {
+        const struct pl_hook_par *par = &hook->parameters[j];
+        if (strcmp(par->name, name) == 0 && par->data
+            && par->type == PL_VAR_FLOAT) {
+            par->data->f = value;
+            return;
+        }
+    }
+}
+
+/* Try to parse a Kdenlive hex color string (0xRRGGBBaa or #aaRRGGBB)
+ * and distribute R, G, B to shader params named <base>_r, _g, _b.
+ * Returns 1 if parsed as color, 0 otherwise. */
+static int try_apply_color_param(const struct pl_hook *hook,
+                                 const char *param_name,
+                                 const char *val_str)
+{
+    if (!val_str)
+        return 0;
+
+    unsigned int hex = 0;
+    int is_color = 0;
+
+    if (val_str[0] == '0' && (val_str[1] == 'x' || val_str[1] == 'X')
+        && strlen(val_str) >= 8) {
+        /* Kdenlive format: 0xRRGGBBaa */
+        sscanf(val_str + 2, "%x", &hex);
+        is_color = 1;
+    } else if (val_str[0] == '#' && strlen(val_str) >= 7) {
+        /* CSS-style: #RRGGBB or #aaRRGGBB */
+        if (strlen(val_str) >= 9) {
+            sscanf(val_str + 1, "%x", &hex);
+            /* #aaRRGGBB → reorder to RRGGBBaa */
+            unsigned int a = (hex >> 24) & 0xFF;
+            unsigned int r = (hex >> 16) & 0xFF;
+            unsigned int g = (hex >> 8) & 0xFF;
+            unsigned int b = hex & 0xFF;
+            hex = (r << 24) | (g << 16) | (b << 8) | a;
+        } else {
+            sscanf(val_str + 1, "%x", &hex);
+            hex = (hex << 8) | 0xFF; /* add full alpha */
+        }
+        is_color = 1;
+    }
+
+    if (!is_color)
+        return 0;
+
+    float r = (float)((hex >> 24) & 0xFF);
+    float g = (float)((hex >> 16) & 0xFF);
+    float b = (float)((hex >> 8) & 0xFF);
+
+    /* Build suffixed names: param_name + "_r" / "_g" / "_b" */
+    size_t base_len = strlen(param_name);
+    char suffixed[256];
+    if (base_len + 3 >= sizeof(suffixed))
+        return 0;
+
+    memcpy(suffixed, param_name, base_len);
+    suffixed[base_len] = '_';
+
+    suffixed[base_len + 1] = 'r';
+    suffixed[base_len + 2] = '\0';
+    set_hook_float(hook, suffixed, r);
+
+    suffixed[base_len + 1] = 'g';
+    set_hook_float(hook, suffixed, g);
+
+    suffixed[base_len + 1] = 'b';
+    set_hook_float(hook, suffixed, b);
+
+    return 1;
+}
+
+/* Parse bezier_spline curve string and expand to individual point parameters.
+ * Bezier spline format: "hl_x;hl_y#pt_x;pt_y#hr_x;hr_y|hl_x;hl_y#pt_x;pt_y#hr_x;hr_y|..."
+ * where | separates segments, each segment has 3 parts: handle_left # point # handle_right
+ * We extract only the center points (pt_x, pt_y).
+ * Expands to: {name}_num_points=N, {name}_p0_x=pt0_x, {name}_p0_y=pt0_y, ...
+ * Returns number of points parsed, or 0 on error.
+ */
+static int parse_and_expand_curve(const struct pl_hook *hook, const char *curve_data,
+                                  const char *base_name)
+{
+    if (!hook || !curve_data || !base_name || !*curve_data)
+        return 0;
+
+    /* Count segments (number of | + 1) */
+    int num_segments = 1;
+    for (const char *p = curve_data; *p; p++) {
+        if (*p == '|') num_segments++;
+    }
+    if (num_segments > MAX_CURVE_POINTS)
+        num_segments = MAX_CURVE_POINTS;
+
+    char *curve_copy = strdup(curve_data);
+    if (!curve_copy) return 0;
+
+    /* Parse each segment to extract the center point */
+    char *saveptr_seg = NULL;
+    char *segment = strtok_r(curve_copy, "|", &saveptr_seg);
+    int pt_idx = 0;
+    char param_name[256];
+
+    while (segment && pt_idx < num_segments) {
+        /* Each segment has format: "hl_x;hl_y#pt_x;pt_y#hr_x;hr_y" or just "x;y" */
+        /* We need the center part (index 1 if split by #, or index 0 if no #) */
+        char *part_copy = strdup(segment);
+        if (!part_copy) break;
+
+        char *saveptr_part = NULL;
+        char *parts[3] = {NULL, NULL, NULL};
+        char *part = strtok_r(part_copy, "#", &saveptr_part);
+        int part_idx = 0;
+        while (part && part_idx < 3) {
+            parts[part_idx++] = part;
+            part = strtok_r(NULL, "#", &saveptr_part);
+        }
+
+        /* Center point is parts[1] if 3 parts, or parts[0] if 1 part */
+        char *point_str = (part_idx >= 3) ? parts[1] : parts[0];
+        if (point_str) {
+            char *saveptr_xy = NULL;
+            char *xy_copy = strdup(point_str);
+            if (xy_copy) {
+                char *x_str = strtok_r(xy_copy, ";", &saveptr_xy);
+                char *y_str = strtok_r(NULL, ";", &saveptr_xy);
+                if (x_str && y_str) {
+                    float x = (float)atof(x_str);
+                    float y = (float)atof(y_str);
+
+                    /* Set {name}_p{N}_x and {name}_p{N}_y */
+                    snprintf(param_name, sizeof(param_name), "%s_p%d_x", base_name, pt_idx);
+                    set_hook_float(hook, param_name, x);
+
+                    snprintf(param_name, sizeof(param_name), "%s_p%d_y", base_name, pt_idx);
+                    set_hook_float(hook, param_name, y);
+                    pt_idx++;
+                }
+                free(xy_copy);
+            }
+        }
+        free(part_copy);
+        segment = strtok_r(NULL, "|", &saveptr_seg);
+    }
+
+    free(curve_copy);
+
+    /* Set curve_num_points parameter */
+    snprintf(param_name, sizeof(param_name), "%s_num_points", base_name);
+    set_hook_float(hook, param_name, (float)pt_idx);
+
+    return pt_idx;
+}
+
+/* Check if shader has a _num_points parameter for this base name,
+ * indicating it expects curve data. */
+static int is_curve_parameter(const struct pl_hook *hook, const char *base_name)
+{
+    char check_name[256];
+    snprintf(check_name, sizeof(check_name), "%s_num_points", base_name);
+    for (int i = 0; i < hook->num_parameters; i++) {
+        if (strcmp(hook->parameters[i].name, check_name) == 0)
+            return 1;
+    }
+    return 0;
+}
+
 static void apply_shader_params(mlt_filter filter,
                                 mlt_frame frame,
                                 mlt_properties props,
@@ -192,6 +372,19 @@ static void apply_shader_params(mlt_filter filter,
             continue;
 
         const char *param_name = key + 13; /* bare name after prefix */
+
+        /* Hex color value (Kdenlive color picker, 0xRRGGBBaa): distribute
+         * R/G/B (0-255) to shader params <name>_r, <name>_g, <name>_b. */
+        const char *val_str = mlt_properties_get(props, key);
+        if (val_str && try_apply_color_param(hook, param_name, val_str))
+            continue;
+
+        /* bezier_spline curve string: expand to <name>_num_points and
+         * <name>_p<N>_x/_y when the shader declares <name>_num_points. */
+        if (val_str && strchr(val_str, ';') && is_curve_parameter(hook, param_name)) {
+            parse_and_expand_curve(hook, val_str, param_name);
+            continue;
+        }
 
         /* Match against the hook's exported parameters by name */
         for (int j = 0; j < hook->num_parameters; j++) {
