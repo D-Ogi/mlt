@@ -414,6 +414,40 @@ void loadFromXml(producer_ktitle self,
                                               .nodeValue()
                                               .toInt());
                 }
+
+                // Variable Font Axes support (Qt 6.7+)
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+                if (!txtProperties.namedItem("font-variable-weight").isNull()) {
+                    float varWeight = txtProperties.namedItem("font-variable-weight").nodeValue().toFloat();
+                    if (varWeight > 0) {
+                        if (auto tag = QFont::Tag::fromString(QStringLiteral("wght"))) {
+                            font.setVariableAxis(*tag, varWeight);
+                        }
+                    }
+                }
+                if (!txtProperties.namedItem("font-variable-width").isNull()) {
+                    float varWidth = txtProperties.namedItem("font-variable-width").nodeValue().toFloat();
+                    if (varWidth > 0) {
+                        if (auto tag = QFont::Tag::fromString(QStringLiteral("wdth"))) {
+                            font.setVariableAxis(*tag, varWidth);
+                        }
+                    }
+                }
+                if (!txtProperties.namedItem("font-variable-slant").isNull()) {
+                    float varSlant = txtProperties.namedItem("font-variable-slant").nodeValue().toFloat();
+                    if (auto tag = QFont::Tag::fromString(QStringLiteral("slnt"))) {
+                        font.setVariableAxis(*tag, varSlant);
+                    }
+                }
+                if (!txtProperties.namedItem("font-variable-optical-size").isNull()) {
+                    float varOpsz = txtProperties.namedItem("font-variable-optical-size").nodeValue().toFloat();
+                    if (varOpsz > 0) {
+                        if (auto tag = QFont::Tag::fromString(QStringLiteral("opsz"))) {
+                            font.setVariableAxis(*tag, varOpsz);
+                        }
+                    }
+                }
+#endif
                 QColor col(stringToColor(txtProperties.namedItem("font-color").nodeValue()));
                 QString text = node.namedItem("content").firstChild().nodeValue();
                 if (!replacementText.isEmpty()) {

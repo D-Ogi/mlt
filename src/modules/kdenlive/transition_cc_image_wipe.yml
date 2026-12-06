@@ -1,0 +1,28 @@
+schema_version: 0.1
+type: transition
+identifier: cc_image_wipe
+title: CC Image Wipe
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: completion
+    title: Completion
+    type: float
+    minimum: 0
+    maximum: 100
+    default: 0
+    mutable: yes
+    animation: yes
+
+  - identifier: softness
+    title: Softness
+    type: float
+    minimum: 0
+    maximum: 100
+    default: 0
+    mutable: yes
+    animation: yes

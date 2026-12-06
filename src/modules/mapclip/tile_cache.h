@@ -27,11 +27,17 @@ class TileCache
 {
 public:
     explicit TileCache(const QString &providerUrlTemplate = QString(),
-                       int ttlSeconds = 7 * 24 * 3600 /* 7 days */);
+                       int ttlSeconds = 7 * 24 * 3600 /* 7 days */,
+                       const QString &layer = QString());
     ~TileCache();
 
     /* Set / change provider URL template */
     void setProvider(const QString &urlTemplate, const QString &subdomains = QString());
+
+    /* Set / get the layer namespace (e.g. "dem", "hillshade").
+     * Tiles for different layers are cached in separate directories. */
+    void setLayer(const QString &layer);
+    QString layer() const;
 
     /* Set cache operating mode */
     void setCacheMode(CacheMode mode);
@@ -82,6 +88,7 @@ private:
 
     QString m_urlTemplate;
     QString m_subdomains;
+    QString m_layer;
     CacheMode m_mode = CacheMode::Normal;
     int m_ttlSeconds;
     QString m_cacheDir;

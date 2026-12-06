@@ -519,6 +519,35 @@ QPair<double, double> OverlayRenderer::positionAtProgress(double progress) const
     return {lon, lat};
 }
 
+double OverlayRenderer::headingAtProgress(double progress) const
+{
+    if (m_route.size() < 2)
+        return 0.0;
+
+    /* Sample two points slightly apart to compute tangent direction */
+    const double delta = 0.002;
+    double p0 = qMax(0.0, progress - delta);
+    double p1 = qMin(1.0, progress + delta);
+    if (p0 == p1)
+        return 0.0;
+
+    auto [lon0, lat0] = positionAtProgress(p0);
+    auto [lon1, lat1] = positionAtProgress(p1);
+
+    /* Forward azimuth (initial bearing) using Haversine formula */
+    double dLon = qDegreesToRadians(lon1 - lon0);
+    double lat0r = qDegreesToRadians(lat0);
+    double lat1r = qDegreesToRadians(lat1);
+
+    double y = std::sin(dLon) * std::cos(lat1r);
+    double x = std::cos(lat0r) * std::sin(lat1r)
+               - std::sin(lat0r) * std::cos(lat1r) * std::cos(dLon);
+
+    double bearing = qRadiansToDegrees(std::atan2(y, x));
+    bearing = std::fmod(bearing + 360.0, 360.0);
+    return bearing;
+}
+
 OverlayRenderer::GeoBounds OverlayRenderer::boundsAroundProgress(double progress,
                                                                   double lookaheadMeters) const
 {

@@ -1,0 +1,36 @@
+schema_version: 0.1
+type: transition
+identifier: texturize
+title: Texturize
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: light_direction
+    title: Light Direction
+    type: float
+    minimum: 0
+    maximum: 360
+    default: 315
+    mutable: yes
+    animation: yes
+
+  - identifier: texture_contrast
+    title: Texture Contrast
+    type: float
+    minimum: 0
+    maximum: 5
+    default: 1
+    mutable: yes
+    animation: yes
+
+  - identifier: texture_placement
+    title: Texture Placement
+    type: integer
+    minimum: 1
+    maximum: 2
+    default: 1
+    mutable: yes

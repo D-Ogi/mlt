@@ -1,0 +1,45 @@
+schema_version: 0.1
+type: transition
+identifier: difference_matte
+title: Difference Matte
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: matching_tolerance
+    title: Matching Tolerance
+    type: float
+    minimum: 0
+    maximum: 100
+    default: 10
+    mutable: yes
+    animation: yes
+
+  - identifier: matching_softness
+    title: Matching Softness
+    type: float
+    minimum: 0
+    maximum: 100
+    default: 10
+    mutable: yes
+    animation: yes
+
+  - identifier: blur_before_difference
+    title: Blur Before Difference
+    type: float
+    minimum: 0
+    maximum: 50
+    default: 0
+    mutable: yes
+    animation: yes
+
+  - identifier: stretch_to_fit
+    title: Stretch to Fit
+    type: integer
+    minimum: 0
+    maximum: 1
+    default: 1
+    mutable: yes

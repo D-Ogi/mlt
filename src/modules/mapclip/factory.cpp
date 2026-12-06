@@ -29,6 +29,11 @@ extern mlt_producer producer_mapclip_init(mlt_profile profile,
                                           const char *id,
                                           char *arg);
 
+extern mlt_filter filter_mapclip_init(mlt_profile profile,
+                                      mlt_service_type type,
+                                      const char *id,
+                                      char *arg);
+
 static mlt_properties metadata(mlt_service_type type, const char *id, void *data)
 {
     char file[PATH_MAX];
@@ -43,6 +48,12 @@ MLTMAPCLIP_EXPORT MLT_REPOSITORY
                           "mapclip",
                           metadata,
                           (void *) "producer_mapclip.yml");
+
+    MLT_REGISTER(mlt_service_filter_type, "mapclip", filter_mapclip_init);
+    MLT_REGISTER_METADATA(mlt_service_filter_type,
+                          "mapclip",
+                          metadata,
+                          (void *) "filter_mapclip.yml");
 }
 
 } // extern "C"

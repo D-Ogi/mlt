@@ -2,7 +2,7 @@ schema_version: 0.3
 type: producer
 identifier: mapclip
 title: Map Clip
-version: 3
+version: 6
 copyright: D-Ogi 2025-2026
 license: LGPLv2.1
 language: en
@@ -111,6 +111,26 @@ parameters:
     animation: yes
     unit: m
     description: Distance in meters around current route position to fit in view. Only used in follow mode.
+
+  - identifier: follow_bearing
+    title: Follow Bearing Lock
+    type: integer
+    default: 0
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    description: >
+      When enabled in follow mode, automatically rotate the map to face
+      the travel direction. Creates a driving/navigation view.
+
+  - identifier: horizon_color
+    title: Horizon Color
+    type: color
+    default: "#B0C4DEFF"
+    mutable: yes
+    description: >
+      Sky color for the horizon gradient at high pitch angles. Set alpha
+      to 0 to disable. Only visible when pitch > 10 degrees.
 
   - identifier: provider_url_template
     title: Custom Tile URL
@@ -324,3 +344,303 @@ parameters:
     animation: yes
     unit: deg
     description: Elevation angle of the simulated sunlight (5=low, 90=overhead).
+
+  - identifier: hillshade_mode
+    title: Relief Source
+    type: string
+    default: dem
+    values:
+      - dem
+      - tiles
+    mutable: yes
+    description: >
+      dem = compute relief from elevation data (recommended).
+      tiles = use pre-rendered hillshade tiles from a URL.
+
+  - identifier: hillshade_blend
+    title: Shadow Style
+    type: string
+    default: multiply
+    values:
+      - multiply
+      - overlay
+      - softlight
+      - linearburn
+      - normal
+    mutable: yes
+    description: >
+      How hillshade is blended with the map.
+      multiply = darken terrain shadows (cinematic).
+      overlay = boost contrast without crushing colors.
+      softlight = subtle shadow enhancement.
+      linearburn = strong dramatic terrain shadows.
+      normal = semi-transparent gray overlay.
+
+  - identifier: hillshade_strength
+    title: Shadow Strength
+    type: float
+    default: 100.0
+    minimum: 0.0
+    maximum: 100.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: >
+      Contrast of terrain shadows. 0% = flat (no visible relief),
+      100% = full shadow contrast. Separate from Relief Intensity (opacity).
+
+  - identifier: hillshade_gamma
+    title: Shadow Gamma
+    type: float
+    default: 1.0
+    minimum: 0.1
+    maximum: 3.0
+    mutable: yes
+    animation: yes
+    description: >
+      Gamma curve for terrain shadows. 1.0 = linear. Above 1.0 brightens
+      shadow areas. Below 1.0 deepens shadows.
+
+  - identifier: hillshade_url_template
+    title: Hillshade Tile URL
+    type: string
+    default: ""
+    mutable: yes
+    description: >
+      URL template for pre-rendered hillshade tiles (only used when Relief Source is "tiles").
+      Use {z}, {x}, {y} placeholders.
+
+  - identifier: dem_encoding
+    title: Elevation Format
+    type: string
+    default: terrarium
+    values:
+      - terrarium
+      - terrain-rgb
+      - single-channel
+    mutable: yes
+    description: >
+      Encoding format of DEM elevation tiles.
+      terrarium = Mapzen Terrarium (default, most common).
+      terrain-rgb = Mapbox Terrain-RGB.
+      single-channel = grayscale meters (configurable scale/offset).
+
+  - identifier: dem_exaggeration
+    title: Relief Scale
+    type: float
+    default: 1.0
+    minimum: 0.1
+    maximum: 10.0
+    mutable: yes
+    animation: yes
+    description: >
+      Vertical exaggeration of terrain relief. 1.0 = natural scale.
+      Higher values make hills and valleys more dramatic. Auto-adjusts
+      for zoom level to maintain consistent appearance.
+
+  - identifier: dem_scale
+    title: DEM Scale Factor
+    type: float
+    default: 1.0
+    minimum: 0.001
+    maximum: 10000.0
+    mutable: yes
+    description: >
+      Scale factor for single-channel DEM encoding. Elevation = pixel_value * scale + offset.
+      Only used when Elevation Format is "single-channel".
+
+  - identifier: dem_offset
+    title: DEM Offset
+    type: float
+    default: 0.0
+    minimum: -100000.0
+    maximum: 100000.0
+    mutable: yes
+    description: >
+      Offset for single-channel DEM encoding. Elevation = pixel_value * scale + offset.
+      Only used when Elevation Format is "single-channel".
+
+  # --- Phase 4: Vector Overlay Engine ---
+
+  - identifier: vector_source
+    title: Vector Boundaries
+    type: string
+    default: none
+    values:
+      - none
+      - ne110m
+      - ne50m
+      - custom
+    mutable: yes
+    description: >
+      Source for admin boundary overlays. none=disabled, ne110m/ne50m=Natural Earth
+      built-in data at 110m/50m scale, custom=user GeoJSON files.
+
+  - identifier: vector_files
+    title: Custom Vector Files
+    type: string
+    default: ""
+    mutable: yes
+    description: >
+      Semicolon-separated paths to GeoJSON files. Only used when Vector Boundaries is 'custom'.
+
+  - identifier: vector_style
+    title: Boundary Style
+    type: string
+    default: clean
+    values:
+      - clean
+      - cia
+      - minimal
+      - satellite
+    mutable: yes
+    description: >
+      Visual style for boundaries. clean=thin gray borders, cia=atlas-style colored countries,
+      minimal=thin white lines for satellite, satellite=white glow borders.
+
+  - identifier: vector_fill_color
+    title: Fill Color
+    type: color
+    default: "#C8C8C832"
+    mutable: yes
+    description: Country fill color. Overridden by style preset when using auto-colors.
+
+  - identifier: vector_stroke_color
+    title: Border Color
+    type: color
+    default: "#787878FF"
+    mutable: yes
+    description: Country border stroke color.
+
+  - identifier: vector_stroke_width
+    title: Border Width
+    type: float
+    default: 1.0
+    minimum: 0.1
+    maximum: 10.0
+    mutable: yes
+    animation: yes
+    description: Width of country border strokes in pixels.
+
+  - identifier: vector_fill_opacity
+    title: Fill Opacity
+    type: float
+    default: 30.0
+    minimum: 0.0
+    maximum: 100.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: Opacity of country fill (0-100%).
+
+  - identifier: vector_stroke_opacity
+    title: Border Opacity
+    type: float
+    default: 70.0
+    minimum: 0.0
+    maximum: 100.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: Opacity of country border strokes (0-100%).
+
+  - identifier: vector_labels
+    title: Show Country Names
+    type: integer
+    default: 1
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    description: Show country name labels.
+
+  - identifier: vector_label_size
+    title: Label Size
+    type: float
+    default: 11.0
+    minimum: 6.0
+    maximum: 48.0
+    mutable: yes
+    animation: yes
+    description: Font size for country name labels in points.
+
+  - identifier: vector_label_color
+    title: Label Color
+    type: color
+    default: "#282828FF"
+    mutable: yes
+    description: Color of country name labels.
+
+  - identifier: vector_feature
+    title: Feature
+    type: string
+    default: ""
+    mutable: yes
+    description: >
+      ISO A2/A3 code or country name for zoom-to-feature and focus mask.
+      E.g. 'PL', 'POL', or 'Poland'.
+
+  - identifier: zoom_to_feature
+    title: Zoom to Feature
+    type: integer
+    default: 0
+    minimum: 0
+    maximum: 1
+    mutable: yes
+    description: When enabled, auto-sets camera center and zoom to fit the selected feature.
+
+  - identifier: zoom_to_padding
+    title: Zoom Padding
+    type: float
+    default: 15.0
+    minimum: 0.0
+    maximum: 50.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: Safe margin around feature when zooming (0-50% of viewport).
+
+  - identifier: focus_mode
+    title: Focus Effect
+    type: string
+    default: none
+    values:
+      - none
+      - dim
+      - grayscale
+      - highlight
+    mutable: yes
+    description: >
+      Visual focus on selected feature. dim=darken rest, grayscale=desaturate rest,
+      highlight=glow outline.
+
+  - identifier: focus_opacity
+    title: Focus Intensity
+    type: float
+    default: 60.0
+    minimum: 0.0
+    maximum: 100.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: How much to dim/desaturate non-selected areas (0-100%).
+
+  - identifier: focus_feather
+    title: Focus Feather
+    type: float
+    default: 0.0
+    minimum: 0.0
+    maximum: 50.0
+    mutable: yes
+    animation: yes
+    description: Feathering on mask edge in pixels. 0=sharp edge.
+
+  - identifier: vector_reveal
+    title: Reveal Progress
+    type: float
+    default: 100.0
+    minimum: 0.0
+    maximum: 100.0
+    mutable: yes
+    animation: yes
+    unit: "%"
+    description: Boundary reveal animation (0-100%). Animate for draw-on border effect.

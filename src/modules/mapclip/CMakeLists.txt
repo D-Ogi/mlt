@@ -6,6 +6,8 @@ include(GenerateExportHeader)
 add_library(mltmapclip MODULE
   factory.cpp
   producer_mapclip.cpp
+  filter_mapclip.cpp
+  mapclip_render.cpp
   tile_math.cpp
   tile_cache.cpp
   tile_fetcher.cpp
@@ -13,6 +15,8 @@ add_library(mltmapclip MODULE
   overlay_renderer.cpp
   tile_provider.cpp
   hillshade.cpp
+  natural_earth.cpp
+  vector_layer.cpp
 )
 
 generate_export_header(mltmapclip)
@@ -47,5 +51,12 @@ install(TARGETS mltmapclip LIBRARY DESTINATION ${MLT_INSTALL_MODULE_DIR})
 
 install(FILES
   producer_mapclip.yml
+  filter_mapclip.yml
   DESTINATION ${MLT_INSTALL_DATA_DIR}/mapclip
+)
+
+install(FILES
+  data/ne_110m_admin_0.geojson
+  data/ne_50m_admin_0.geojson
+  DESTINATION ${MLT_INSTALL_DATA_DIR}/mapclip/data
 )

@@ -102,10 +102,16 @@ mlt_repository mlt_repository_init(const char *directory)
     int dl_length = mlt_tokeniser_parse_new(tokeniser, getenv("MLT_REPOSITORY_DENY"), ":");
 
     // check if both qt5 and qt6 modules are available…
+    // Skip .debug, .old, .broken etc - only count actual module files
     int qt_module_count = 0;
     int glaxnimate_module_count = 0;
     for (i = 0; i < count; i++) {
         const char *object_name = mlt_properties_get_value(dir, i);
+        // Skip non-module files (debug symbols, backups, etc.)
+        if (strstr(object_name, ".debug") || strstr(object_name, ".old")
+            || strstr(object_name, ".broken") || strstr(object_name, ".bak")) {
+            continue;
+        }
         qt_module_count += !!strstr(object_name, "libmltqt");
         glaxnimate_module_count += !!strstr(object_name, "libmltglaxnimate");
     }
@@ -122,6 +128,12 @@ mlt_repository mlt_repository_init(const char *directory)
     for (i = 0; i < count; i++) {
         int flags = RTLD_NOW;
         const char *object_name = mlt_properties_get_value(dir, i);
+
+        // Skip non-module files (debug symbols, backups, renamed old versions, etc.)
+        if (strstr(object_name, ".debug") || strstr(object_name, ".old")
+            || strstr(object_name, ".broken") || strstr(object_name, ".bak")) {
+            continue;
+        }
 
         // check if the plugin was asked to be skipped through MLT_REPOSITORY_DENY
         int ignore = 0;

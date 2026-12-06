@@ -31,6 +31,11 @@ TileFetchWorker::~TileFetchWorker()
     delete m_nam;
 }
 
+void TileFetchWorker::setMaxConcurrent(int max)
+{
+    m_maxConcurrent = qMax(1, max);
+}
+
 void TileFetchWorker::requestTile(const TileCoord &coord)
 {
     /* Lazy-init NAM in the worker thread (must be created in thread with event loop) */
@@ -50,6 +55,26 @@ void TileFetchWorker::requestTile(const TileCoord &coord)
         Q_EMIT tileReady(coord);
         return;
     }
+
+    /* Skip if already queued */
+    for (const auto &q : m_queue) {
+        if (q.z == coord.z && q.x == coord.x && q.y == coord.y)
+            return;
+    }
+
+    /* Throttle: queue if at max concurrent requests */
+    if (m_pending.size() >= m_maxConcurrent) {
+        m_queue.append(coord);
+        return;
+    }
+
+    startFetch(coord);
+}
+
+void TileFetchWorker::startFetch(const TileCoord &coord)
+{
+    quint64 key = ((quint64) coord.z << 40) | ((quint64) (coord.x & 0xFFFFF) << 20)
+                  | (quint64) (coord.y & 0xFFFFF);
 
     m_pending.insert(key);
 
@@ -117,6 +142,17 @@ void TileFetchWorker::onReplyFinished()
     }
 
     reply->deleteLater();
+
+    /* Drain queued requests now that a slot freed up */
+    while (!m_queue.isEmpty() && m_pending.size() < m_maxConcurrent) {
+        TileCoord next = m_queue.takeFirst();
+        /* Re-check cache in case it arrived while queued */
+        if (m_cache->hasTile(next)) {
+            Q_EMIT tileReady(next);
+            continue;
+        }
+        startFetch(next);
+    }
 }
 
 /* ---- TileFetcher (main-thread API) ---- */
@@ -163,6 +199,12 @@ TileFetcher::~TileFetcher()
 void TileFetcher::requestTile(const TileCoord &coord)
 {
     Q_EMIT doRequestTile(coord);
+}
+
+void TileFetcher::setMaxConcurrent(int max)
+{
+    QMetaObject::invokeMethod(m_worker, "setMaxConcurrent", Qt::QueuedConnection,
+                              Q_ARG(int, max));
 }
 
 int TileFetcher::ensureTiles(const QVector<TileCoord> &coords, int timeoutMs)

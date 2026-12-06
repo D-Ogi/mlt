@@ -27,6 +27,7 @@ public:
 
 public Q_SLOTS:
     void requestTile(const TileCoord &coord);
+    void setMaxConcurrent(int max);
 
 Q_SIGNALS:
     void tileReady(TileCoord coord);
@@ -36,9 +37,13 @@ private Q_SLOTS:
     void onReplyFinished();
 
 private:
+    void startFetch(const TileCoord &coord);
+
     TileCache *m_cache;
     QNetworkAccessManager *m_nam;
     QSet<quint64> m_pending; /* tiles currently being fetched */
+    QVector<TileCoord> m_queue; /* requests waiting for a free slot */
+    int m_maxConcurrent = 6;
 };
 
 class TileFetcher : public QObject
@@ -51,6 +56,11 @@ public:
     /* Request a tile. If already cached, returns immediately.
      * Otherwise, queues async fetch. Use ensureTiles() for blocking. */
     void requestTile(const TileCoord &coord);
+
+    /* Set maximum concurrent HTTP requests (default 6).
+     * Use lower values for secondary fetchers (hillshade/DEM) to avoid
+     * starving the base map fetcher of bandwidth. Thread-safe. */
+    void setMaxConcurrent(int max);
 
     /* Block until all requested tiles are fetched or timeout (ms).
      * Returns number of tiles that failed. */

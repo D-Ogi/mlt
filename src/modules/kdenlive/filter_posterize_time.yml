@@ -1,0 +1,20 @@
+schema_version: 0.3
+type: filter
+identifier: posterize_time
+title: Posterize Time
+version: 1
+copyright: D-Ogi
+creator: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: frame_rate
+    title: Frame Rate
+    type: float
+    description: Target frame rate (fps)
+    default: 12
+    minimum: 1
+    maximum: 120
+    mutable: true

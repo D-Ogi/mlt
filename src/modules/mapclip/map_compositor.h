@@ -38,6 +38,11 @@ public:
     /* Render a compass rose when bearing != 0.
      * Placed in the top-right corner. Shows which direction is north. */
     static void drawCompassRose(QImage &image, double bearing);
+
+    /* Draw a horizon gradient at the top of a pitched image.
+     * Fades the stretched top area to a sky/background color.
+     * Only visible when pitch > threshold (~10°). */
+    static void drawHorizon(QImage &image, double pitch, const QColor &skyColor);
 };
 
 #endif /* MAP_COMPOSITOR_H */

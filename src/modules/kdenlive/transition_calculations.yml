@@ -1,0 +1,42 @@
+schema_version: 0.1
+type: transition
+identifier: calculations
+title: Calculations
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: input_channel
+    title: Input Channel
+    type: integer
+    minimum: 1
+    maximum: 6
+    default: 1
+    mutable: yes
+
+  - identifier: second_layer_channel
+    title: Second Layer Channel
+    type: integer
+    minimum: 1
+    maximum: 6
+    default: 1
+    mutable: yes
+
+  - identifier: blending_mode
+    title: Blending Mode
+    type: integer
+    minimum: 1
+    maximum: 12
+    default: 2
+    mutable: yes
+
+  - identifier: stretch_second
+    title: Stretch Second to Fit
+    type: integer
+    minimum: 0
+    maximum: 1
+    default: 1
+    mutable: yes

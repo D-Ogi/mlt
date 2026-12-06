@@ -137,6 +137,11 @@ public:
      * Returns {lon, lat}. Used by camera auto-follow. */
     QPair<double, double> positionAtProgress(double progress) const;
 
+    /* Get the travel heading at a given route progress (0.0-1.0).
+     * Returns bearing in degrees clockwise from north (0-360).
+     * Used by follow mode bearing lock. */
+    double headingAtProgress(double progress) const;
+
     /* Get a bounding box of route points near the given progress.
      * Returns {minLon, minLat, maxLon, maxLat} for a window of
      * +/- lookahead meters around the current progress point.

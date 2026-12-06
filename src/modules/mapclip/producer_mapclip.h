@@ -10,10 +10,12 @@
 
 #include "hillshade.h"
 #include "map_compositor.h"
+#include "natural_earth.h"
 #include "overlay_renderer.h"
 #include "tile_cache.h"
 #include "tile_fetcher.h"
 #include "tile_math.h"
+#include "vector_layer.h"
 
 extern "C" {
 #include <framework/mlt.h>
@@ -27,6 +29,12 @@ struct mapclip_private {
     HillshadeRenderer *hillshade;
     TileCache *demCache;       /* separate cache for DEM tiles */
     TileFetcher *demFetcher;   /* separate fetcher for DEM tiles */
+    TileCache *hsCache;        /* separate cache for pre-rendered hillshade tiles */
+    TileFetcher *hsFetcher;    /* separate fetcher for hillshade tiles */
+
+    /* Phase 4: Vector overlay engine */
+    NaturalEarthIndex *neIndex;
+    VectorLayerRenderer *vectorRenderer;
 
     /* Last loaded GPX path — used to detect changes. */
     char last_gpx_path[512];
@@ -36,6 +44,9 @@ struct mapclip_private {
 
     /* Last loaded MBTiles path — used to detect changes. */
     char last_mbtiles_path[512];
+
+    /* Last loaded vector source — used to detect changes. */
+    char last_vector_source[64];
 };
 
 #endif /* PRODUCER_MAPCLIP_H */

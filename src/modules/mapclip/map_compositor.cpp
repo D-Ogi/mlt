@@ -237,6 +237,29 @@ void MapCompositor::drawScaleBar(QImage &image, const MapViewport &vp)
     painter.end();
 }
 
+void MapCompositor::drawHorizon(QImage &image, double pitch, const QColor &skyColor)
+{
+    if (pitch < 10.0)
+        return;
+
+    /* At higher pitch, the perspective warp stretches the top of the image,
+     * revealing ugly tile artifacts. Fade them out with a gradient to sky. */
+    double pitch_norm = qBound(0.0, (pitch - 10.0) / 50.0, 1.0); /* 0 at 10°, 1 at 60° */
+
+    /* Gradient covers the top portion of the image.
+     * At pitch=60° covers ~25% of height, at pitch=20° covers ~5%. */
+    int fadeHeight = qMax(10, (int) (image.height() * 0.25 * pitch_norm));
+
+    QPainter painter(&image);
+    QLinearGradient gradient(0, 0, 0, fadeHeight);
+    gradient.setColorAt(0.0, skyColor);
+    gradient.setColorAt(0.4, QColor(skyColor.red(), skyColor.green(), skyColor.blue(),
+                                     (int) (skyColor.alpha() * 0.6)));
+    gradient.setColorAt(1.0, QColor(skyColor.red(), skyColor.green(), skyColor.blue(), 0));
+    painter.fillRect(0, 0, image.width(), fadeHeight, gradient);
+    painter.end();
+}
+
 void MapCompositor::drawCompassRose(QImage &image, double bearing)
 {
     if (bearing == 0.0)

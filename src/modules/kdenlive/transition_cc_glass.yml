@@ -1,0 +1,54 @@
+schema_version: 0.1
+type: transition
+identifier: cc_glass
+title: CC Glass
+version: 1
+copyright: D-Ogi
+license: LGPLv2.1
+language: en
+tags:
+  - Video
+parameters:
+  - identifier: displacement
+    title: Displacement
+    type: float
+    minimum: 0
+    maximum: 500
+    default: 20
+    mutable: yes
+    animation: yes
+
+  - identifier: softness
+    title: Softness
+    type: float
+    minimum: 0
+    maximum: 100
+    default: 0
+    mutable: yes
+    animation: yes
+
+  - identifier: light_direction
+    title: Light Direction
+    type: float
+    minimum: 0
+    maximum: 360
+    default: 0
+    mutable: yes
+    animation: yes
+
+  - identifier: light_intensity
+    title: Light Intensity
+    type: float
+    minimum: 0
+    maximum: 200
+    default: 100
+    mutable: yes
+    animation: yes
+
+  - identifier: using
+    title: Using
+    type: integer
+    minimum: 1
+    maximum: 4
+    default: 3
+    mutable: yes

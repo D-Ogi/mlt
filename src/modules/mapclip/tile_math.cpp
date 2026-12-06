@@ -63,10 +63,14 @@ QVector<ViewportTile> compute_visible_tiles(const MapViewport &vp)
     double scaled_tile = TILE_SIZE * scale;
 
     /* How many tiles we need in each direction to cover the viewport.
-     * Add extra margin for bearing/pitch (pitch needs more tiles above center). */
+     * Pitch needs more tiles above center (foreshortening stretches the top).
+     * Bearing rotation expands the bounding box — a rotated rectangle needs
+     * up to sqrt(2) ≈ 1.414x more tiles at 45°. We use a simpler approximation. */
     double pitch_factor = 1.0 + std::tan(qDegreesToRadians(qBound(0.0, vp.pitch, 60.0))) * 0.5;
-    int tiles_x = (int) std::ceil(vp.width / scaled_tile / 2.0) + 2;
-    int tiles_y = (int) std::ceil(vp.height / scaled_tile / 2.0 * pitch_factor) + 2;
+    double bearing_rad = qDegreesToRadians(vp.bearing);
+    double bearing_expand = 1.0 + 0.42 * std::abs(std::sin(2.0 * bearing_rad));
+    int tiles_x = (int) std::ceil(vp.width / scaled_tile / 2.0 * bearing_expand) + 2;
+    int tiles_y = (int) std::ceil(vp.height / scaled_tile / 2.0 * pitch_factor * bearing_expand) + 2;
 
     /* Pixel offset: center of the viewport maps to center_tx/center_ty.
      * The fractional part determines the sub-tile offset. */

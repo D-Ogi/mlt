@@ -29,8 +29,9 @@ extern "C" {
 #include <windows.h>
 #endif
 
-TileCache::TileCache(const QString &providerUrlTemplate, int ttlSeconds)
+TileCache::TileCache(const QString &providerUrlTemplate, int ttlSeconds, const QString &layer)
     : m_urlTemplate(providerUrlTemplate)
+    , m_layer(layer)
     , m_ttlSeconds(ttlSeconds)
     , m_memoryCache(200) /* ~200 tiles in memory LRU */
 {
@@ -49,6 +50,16 @@ void TileCache::setProvider(const QString &urlTemplate, const QString &subdomain
         m_urlTemplate = urlTemplate;
         m_subdomains = subdomains;
     }
+}
+
+void TileCache::setLayer(const QString &layer)
+{
+    m_layer = layer;
+}
+
+QString TileCache::layer() const
+{
+    return m_layer;
 }
 
 void TileCache::setCacheMode(CacheMode mode)
@@ -82,9 +93,18 @@ QString TileCache::providerHash() const
 
 QString TileCache::diskPath(const TileCoord &coord) const
 {
-    return QString("%1/%2/%3/%4/%5.png")
+    if (m_layer.isEmpty()) {
+        return QString("%1/%2/%3/%4/%5.png")
+            .arg(m_cacheDir)
+            .arg(providerHash())
+            .arg(coord.z)
+            .arg(coord.x)
+            .arg(coord.y);
+    }
+    return QString("%1/%2/%3/%4/%5/%6.png")
         .arg(m_cacheDir)
         .arg(providerHash())
+        .arg(m_layer)
         .arg(coord.z)
         .arg(coord.x)
         .arg(coord.y);
