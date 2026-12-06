@@ -16,7 +16,7 @@ extern "C" {
 }
 
 /* Reference meters-per-pixel at zoom 12, equator. Used for zoom-aware exaggeration. */
-static constexpr double REFERENCE_MPP_Z12 = 156543.03392 / std::pow(2.0, 12.0);
+static constexpr double REFERENCE_MPP_Z12 = 156543.03392 / 4096.0; /* 2^12; std::pow is not constexpr on MSVC */
 
 HillshadeRenderer::HillshadeRenderer()
     : m_demUrlTemplate(QStringLiteral(
