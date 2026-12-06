@@ -23,6 +23,7 @@
 #include <framework/mlt_filter.h>
 #include <framework/mlt_frame.h>
 #include <framework/mlt_log.h>
+#include <framework/mlt_profile.h>
 
 #include <libplacebo/gpu.h>
 #include <libplacebo/renderer.h>
@@ -365,6 +366,21 @@ static void apply_shader_params(mlt_filter filter,
     mlt_position position = mlt_filter_get_position(filter, frame);
     mlt_position length = mlt_filter_get_length2(filter, frame);
 
+    /* Reserved time parameters, filled from the frame position unless the
+     * user set them (shader_param.iTime / shader_param.iFrame_f):
+     *   iTime    seconds since the filter start
+     *   iFrame_f frame number since the filter start (float) */
+    {
+        mlt_profile profile = mlt_service_profile(MLT_FILTER_SERVICE(filter));
+        double fps = profile && profile->frame_rate_den > 0
+                         ? (double) profile->frame_rate_num / profile->frame_rate_den
+                         : 25.0;
+        if (!mlt_properties_exists(props, "shader_param.iTime"))
+            set_hook_float(hook, "iTime", (float) (position / fps));
+        if (!mlt_properties_exists(props, "shader_param.iFrame_f"))
+            set_hook_float(hook, "iFrame_f", (float) position);
+    }
+
     int n = mlt_properties_count(props);
     for (int i = 0; i < n; i++) {
         const char *key = mlt_properties_get_name(props, i);
@@ -644,8 +660,16 @@ static int filter_get_image(mlt_frame frame,
      * (PL_CLEAR_COLOR) and drops the alpha channel. */
     params.background_transparency = 1.0f;
 
+    placebo_log_errors_reset();
     if (!pl_render_image(renderer, &pl_src, &pl_dst, &params)) {
         mlt_log_warning(MLT_FILTER_SERVICE(filter), "pl_render_image with shader hook failed\n");
+    }
+    /* Expose the shader error (if any) so MCP and the UI can show it. */
+    {
+        const char *err = placebo_log_errors_get();
+        const char *prev = mlt_properties_get(filter_props, "shader_error");
+        if (strcmp(err, prev ? prev : "") != 0)
+            mlt_properties_set(filter_props, "shader_error", err);
     }
 
     placebo_render_unlock();

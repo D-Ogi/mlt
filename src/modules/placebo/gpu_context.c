@@ -61,6 +61,41 @@
 
 static pl_log s_log = NULL;
 
+/* Last libplacebo errors; written inside pl_render_image (render lock held). */
+static char s_err_buf[2048];
+static size_t s_err_len = 0;
+
+static void placebo_log_cb(void *priv, enum pl_log_level level, const char *msg)
+{
+    (void) priv;
+    if (level <= PL_LOG_ERR) {
+        mlt_log_error(NULL, "[placebo] %s\n", msg);
+        size_t room = sizeof(s_err_buf) - 1 - s_err_len;
+        size_t n = strlen(msg);
+        if (n + 1 > room)
+            n = room > 1 ? room - 1 : 0;
+        if (n) {
+            memcpy(s_err_buf + s_err_len, msg, n);
+            s_err_len += n;
+            s_err_buf[s_err_len++] = '\n';
+            s_err_buf[s_err_len] = '\0';
+        }
+    } else if (level == PL_LOG_WARN) {
+        mlt_log_warning(NULL, "[placebo] %s\n", msg);
+    }
+}
+
+void placebo_log_errors_reset(void)
+{
+    s_err_len = 0;
+    s_err_buf[0] = '\0';
+}
+
+const char *placebo_log_errors_get(void)
+{
+    return s_err_buf;
+}
+
 #ifdef PL_HAVE_D3D11
 static pl_d3d11 s_d3d11 = NULL;
 #endif
@@ -221,7 +256,7 @@ static void save_cache(void)
 static int init_gpu(void)
 {
     /* Create logger */
-    s_log = pl_log_create(PL_API_VER, pl_log_params(.log_level = PL_LOG_WARN, ));
+    s_log = pl_log_create(PL_API_VER, pl_log_params(.log_cb = placebo_log_cb, .log_level = PL_LOG_WARN, ));
     if (!s_log) {
         mlt_log_error(NULL, "[placebo] Failed to create pl_log\n");
         return 0;

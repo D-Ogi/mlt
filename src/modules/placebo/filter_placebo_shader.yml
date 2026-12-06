@@ -39,3 +39,26 @@ parameters:
     default: ""
     mutable: yes
     readonly: no
+
+  - identifier: shader_error
+    title: Shader Error
+    type: string
+    description: >
+      Read-only. Set by the filter to the libplacebo error text (GLSL
+      compile errors included) when the shader fails; empty when it works.
+    readonly: yes
+    mutable: no
+
+  - identifier: shader_param.iTime
+    title: Time (seconds)
+    type: float
+    description: >
+      Reserved parameter. When the shader declares iTime and this property
+      is not set, the filter fills it with the frame position in seconds.
+
+  - identifier: shader_param.iFrame_f
+    title: Frame (float)
+    type: float
+    description: >
+      Reserved parameter. When the shader declares iFrame_f and this
+      property is not set, the filter fills it with the frame position.

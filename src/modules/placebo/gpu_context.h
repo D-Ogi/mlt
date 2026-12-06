@@ -48,6 +48,13 @@ void placebo_render_unlock(void);
 /* Tear down all GPU resources. Registered for cleanup on first init. */
 void placebo_gpu_release(void);
 
+/* libplacebo error capture. Messages of level PL_LOG_ERROR (GLSL compile
+   errors included) are also forwarded to mlt_log_error. Call
+   placebo_log_errors_reset() and placebo_log_errors_get() while holding the
+   render lock; the text is valid until the next reset. */
+void placebo_log_errors_reset(void);
+const char *placebo_log_errors_get(void);
+
 /* Interpret an opaque placebo image payload as a libplacebo texture handle. */
 pl_tex placebo_image_get_tex(const uint8_t *image);
 
