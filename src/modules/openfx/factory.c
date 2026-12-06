@@ -18,6 +18,7 @@
  */
 
 #include "mlt_openfx.h"
+#include "mltopenfx_export.h"
 #include <glib.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -362,7 +363,7 @@ static void scan_ofx_dir(mlt_repository repository, const char *dir, int *dli, i
     closedir(d);
 }
 
-MLT_REPOSITORY
+MLTOPENFX_EXPORT MLT_REPOSITORY
 {
     MltOfxHost.host = (OfxPropertySetHandle) mlt_properties_new();
     mltofx_init_host_properties(MltOfxHost.host);
