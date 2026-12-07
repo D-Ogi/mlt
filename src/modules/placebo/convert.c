@@ -94,6 +94,14 @@ static int download_rgba(mlt_frame frame,
     if (!tex)
         return 1;
 
+    /* Use the real texture size: the "width"/"height" frame properties can
+     * differ (e.g. the consumer asked for another size than the producer
+     * delivered), and a mismatched transfer corrupts memory. */
+    width = tex->params.w;
+    height = tex->params.h;
+    mlt_properties_set_int(MLT_FRAME_PROPERTIES(frame), "width", width);
+    mlt_properties_set_int(MLT_FRAME_PROPERTIES(frame), "height", height);
+
     int size = mlt_image_format_size(mlt_image_rgba, width, height, NULL);
     uint8_t *output = mlt_pool_alloc(size);
     if (!output)
