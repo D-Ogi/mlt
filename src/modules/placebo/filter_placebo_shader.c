@@ -392,6 +392,17 @@ static void apply_shader_params(mlt_filter filter,
         /* Hex color value (Kdenlive color picker, 0xRRGGBBaa): distribute
          * R/G/B (0-255) to shader params <name>_r, <name>_g, <name>_b. */
         const char *val_str = mlt_properties_get(props, key);
+        /* Animated colour, as Kdenlive writes it after an undo or from the
+         * colour picker of an animated parameter: "0=#aaRRGGBB;25=...".
+         * Read the colour at this frame and pass it on as 0xRRGGBBaa. */
+        const char *eq = val_str ? strchr(val_str, '=') : NULL;
+        if (eq && (eq[1] == '#' || (eq[1] == '0' && (eq[2] == 'x' || eq[2] == 'X')))) {
+            mlt_color c = mlt_properties_anim_get_color(props, key, position, length);
+            char hex[16];
+            snprintf(hex, sizeof(hex), "0x%02x%02x%02x%02x", c.r, c.g, c.b, c.a);
+            if (try_apply_color_param(hook, param_name, hex))
+                continue;
+        }
         if (val_str && try_apply_color_param(hook, param_name, val_str))
             continue;
 
